@@ -1,33 +1,73 @@
 @import "tailwindcss";
 
-@source "./resources/**/*.{php,js,vue}";
-
-/* Custom Font Faces */
+/* 由 scripts/subset-fonts.mjs 產生，只含介面用到的字 */
 @font-face {
     font-family: 'LXGWWenKaiTC';
-    src: url('../fonts/LXGWWenKaiTC-Regular.woff2') format('woff2'),
-         url('../fonts/LXGWWenKaiTC-Regular.ttf') format('truetype');
+    src: url('../fonts/subset/LXGWWenKaiTC-Regular.woff2') format('woff2');
     font-weight: 400;
-    font-style: normal;
+    font-display: swap;
 }
 
 @font-face {
     font-family: 'LXGWWenKaiTC';
-    src: url('../fonts/LXGWWenKaiTC-Medium.woff2') format('woff2'),
-         url('../fonts/LXGWWenKaiTC-Medium.ttf') format('truetype');
-    font-weight: 500;
-    font-style: normal;
+    src: url('../fonts/subset/LXGWWenKaiTC-Medium.woff2') format('woff2');
+    font-weight: 500 700;
+    font-display: swap;
 }
 
-@font-face {
-    font-family: 'LXGWWenKaiMonoTC';
-    src: url('../fonts/LXGWWenKaiMonoTC-Regular.woff2') format('woff2'),
-         url('../fonts/LXGWWenKaiMonoTC-Regular.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
+@theme {
+    --font-sans: 'LXGWWenKaiTC', ui-sans-serif, system-ui, 'PingFang TC', 'Noto Sans TC', sans-serif;
 }
 
-/* Apply font globally */
-body {
-    font-family: 'LXGWWenKaiTC', ui-sans-serif, system-ui, sans-serif;
+@layer base {
+    html {
+        background-color: var(--color-gray-900);
+        color-scheme: dark;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    button,
+    a,
+    select,
+    summary {
+        touch-action: manipulation;
+    }
+
+    button:not(:disabled),
+    summary {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-blue-400);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * {
+            animation: none !important;
+            transition: none !important;
+        }
+    }
+}
+
+/* 輸入框維持 16px，避免 iOS 聚焦時自動放大畫面 */
+@utility field {
+    @apply w-full min-h-12 rounded-lg border border-gray-600 bg-gray-700 px-4 text-base text-white placeholder-gray-400;
+}
+
+@utility btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-4 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+    @apply btn bg-blue-600 text-white hover:bg-blue-500 active:bg-blue-700;
+}
+
+@utility btn-secondary {
+    @apply btn border border-gray-600 bg-gray-700 text-gray-100 hover:bg-gray-600 active:bg-gray-600;
+}
+
+@utility icon-btn {
+    @apply inline-flex size-11 items-center justify-center rounded-lg text-gray-300 transition-colors hover:bg-gray-700 hover:text-white active:bg-gray-700;
 }

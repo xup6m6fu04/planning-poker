@@ -2,25 +2,39 @@
 
 use App\Http\Controllers\EventsController;
 use App\Http\Controllers\PlanningPokerController;
+use App\Http\Controllers\RoomApiController;
 use Illuminate\Support\Facades\Route;
 
-// Planning Poker 路由
+// 頁面
 Route::get('/', [PlanningPokerController::class, 'index'])->name('poker.index');
-Route::post('/create-room', [PlanningPokerController::class, 'createRoom'])->name('poker.create');
-Route::post('/join-room', [PlanningPokerController::class, 'joinRoom'])->name('poker.join');
-Route::get('/room/{code}', [PlanningPokerController::class, 'room'])->name('poker.room');
-Route::get('/host/{code}', [PlanningPokerController::class, 'host'])->name('poker.host');
-Route::post('/join-host', [PlanningPokerController::class, 'joinHost'])->name('poker.join-host');
+Route::get('/room/{code}', [PlanningPokerController::class, 'show'])->name('poker.room');
+Route::redirect('/host/{code}', '/room/{code}'); // 舊的主持人網址
 
-// API 路由
-Route::post('/api/vote/{code}', [PlanningPokerController::class, 'vote'])->name('poker.vote');
-Route::delete('/api/vote/{code}/{userName}', [PlanningPokerController::class, 'cancelVote'])->name('poker.cancel-vote');
-Route::post('/api/reveal/{code}', [PlanningPokerController::class, 'reveal'])->name('poker.reveal');
-Route::post('/api/reset/{code}', [PlanningPokerController::class, 'reset'])->name('poker.reset');
-Route::post('/api/leave/{code}', [PlanningPokerController::class, 'leave'])->name('poker.leave');
-Route::post('/api/remove-participant/{code}', [PlanningPokerController::class, 'removeParticipant'])->name('poker.remove-participant');
-Route::post('/api/still-here', [PlanningPokerController::class, 'stillHere'])->name('poker.still-here');
-Route::get('/api/room-state/{code}', [PlanningPokerController::class, 'getRoomState'])->name('poker.room-state');
+Route::middleware('throttle:120,1')->group(function () {
+    Route::post('/create-room', [PlanningPokerController::class, 'store'])->name('poker.create');
+    Route::post('/join-room', [PlanningPokerController::class, 'find'])->name('poker.find');
+    Route::post('/room/{code}/join', [PlanningPokerController::class, 'join'])->name('poker.join');
+});
+Route::post('/join-host', [PlanningPokerController::class, 'claimHost'])
+    ->middleware('throttle:30,1')->name('poker.claim-host');
+
+// 房間內操作
+Route::prefix('/api/rooms/{code}')->controller(RoomApiController::class)->group(function () {
+    Route::get('/', 'show');
+    Route::post('/vote', 'vote');
+    Route::put('/me', 'updateMe');
+    Route::post('/leave', 'leave');
+    Route::post('/reveal', 'reveal');
+    Route::post('/restart', 'restart');
+    Route::post('/next', 'next');
+    Route::put('/settings', 'configure');
+    Route::post('/timer', 'timer');
+    Route::delete('/members/{member}', 'removeMember');
+    Route::post('/items', 'addItems');
+    Route::post('/items/{item}/select', 'selectItem');
+    Route::delete('/items/{item}', 'removeItem');
+    Route::get('/export', 'export');
+});
 
 // 原有的事件路由
 Route::get('/event', [EventsController::class, 'show']);

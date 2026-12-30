@@ -1,7 +1,7 @@
 # Planning Poker
 
 <div align="center">
-  <img src="https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel">
+  <img src="https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel">
   <img src="https://img.shields.io/badge/Vue.js-3.x-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white" alt="Vue.js">
   <img src="https://img.shields.io/badge/Redis-6.x-DC382D?style=for-the-badge&logo=redis&logoColor=white" alt="Redis">
   <img src="https://img.shields.io/badge/WebSocket-Real--time-00D8FF?style=for-the-badge" alt="WebSocket">
@@ -16,28 +16,15 @@
 
 ## 特色功能
 
-### **互動體驗**
-- **直觀卡片選擇** - Fibonacci 數列 + 特殊卡片
-- **投票取消重選** - 支援隨時更改決定
-- **響應式設計** - 完美適配各種螢幕
-- **現代暗色主題** - 護眼且專業的介面
-
-### **實時同步**
-- **WebSocket 廣播** - 零延遲狀態同步
-- **多人協作** - 無限參與者支援
-- **即時統計** - 動態顯示投票進度
-- **房間管理** - 安全的房間代碼系統
----
-
-## 可用卡片
-
-**標準 Fibonacci 點數**  
-`0` `1` `2` `3` `5` `8` `13` `21`
-
-**特殊卡片**  
-- `Coffee` - 咖啡休息時間
-- `?` - 不確定或需要更多資訊  
-- `Infinity` - 任務過於龐大
+- **免註冊** - 傳連結或掃 QR code 就能加入
+- **手機優先** - 牌和主要按鈕固定在畫面底部，點一下就投票
+- **票值保密** - 開牌前伺服器不會送出任何人的票，只會顯示誰投了
+- **主持人可投票** - 也可以切換成旁觀；主持人能隨時開牌，不必等所有人
+- **項目清單** - 整批貼上、依序估點、記錄結果、匯出 CSV
+- **結果統計** - 最多票、平均、共識度與分布
+- **牌組** - 費氏數列、改良費氏、2 的次方、T 恤尺寸或自訂
+- **計時器與自動開牌**
+- **斷線備援** - WebSocket 不通時改為每 5 秒更新，恢復後自動重連
 
 ---
 
@@ -45,199 +32,64 @@
 
 ### 系統需求
 
-- **PHP** >= 8.2
-- **Node.js** >= 22.x
+- **PHP** >= 8.4.1（含 redis 擴充；若用 predis，請安裝套件並設定 `REDIS_CLIENT=predis`）
+- **Node.js** >= 22.12
 - **Redis** >= 6.x
-- **Composer** 最新版
 
-### 安裝步驟
+### 安裝
 
 ```bash
-# Step 1: 克隆專案
-git clone https://github.com/your-username/planning-poker.git
+git clone https://github.com/xup6m6fu04/planning-poker.git
 cd planning-poker
 
-# Step 2: 安裝依賴
 composer install
 npm install
 
-# Step 3: 環境設定
 cp .env.example .env
 php artisan key:generate
 
-# Step 4: 設定 Redis 連線
-# 編輯 .env 檔案
-REDIS_HOST=127.0.0.1
-REDIS_PASSWORD=null
-REDIS_PORT=6379
+npm run build                # 開發時改用 npm run dev
 
-# Step 5: 設定廣播服務
-BROADCAST_CONNECTION=reverb
-QUEUE_CONNECTION=redis
-
-# Step 6: 編譯前端資源
-npm run build
-# 開發模式: npm run dev
-
-# Step 7: 啟動服務
 php artisan serve
-php artisan horizon  # 佇列處理
-php artisan reverb:start  # WebSocket 伺服器
+php artisan reverb:start     # WebSocket 伺服器
 ```
+
+正式環境請更換 `REVERB_APP_KEY`、`REVERB_APP_SECRET`，並把 `REVERB_HOST` 等設定改成對外網址。`VITE_` 開頭的變數會在 `npm run build` 時寫進前端，修改後要重新建置。
 
 ---
 
-## 使用方式
+## 從舊版升級
 
-### **主持人流程**
-
-<div align="center">
-
-```mermaid
-graph LR
-    A[進入首頁] --> B[輸入主持人名稱]
-    B --> C[創建房間]
-    C --> D[獲得房間代碼]
-    D --> E[分享給團隊]
-    E --> F[等待投票]
-    F --> G[開牌查看]
-    G --> H[開始新一輪]
-```
-
-</div>
-
-### **參與者流程**
-
-<div align="center">
-
-```mermaid
-graph LR
-    A[進入首頁] --> B[輸入房間代碼]
-    B --> C[設定暱稱]
-    C --> D[進入房間]
-    D --> E[選擇卡片]
-    E --> F[確認投票]
-    F --> G[可取消重選]
-    G --> H[等待開牌]
-```
-
-</div>
+1. PHP 升到 8.4.1 以上，再執行 `composer install --no-dev`、`npm ci`、`npm run build`
+2. 舊房間不會保留，請避開會議時間部署
+3. 重新啟動 Reverb：`php artisan reverb:restart`
+4. 估點功能不再需要排程（`schedule:run`）與佇列（Horizon）
 
 ---
 
-## 技術架構
+## 運作方式
 
-<div align="center">
+- 房間是一份資料，存在 `POKER_STORE` 指定的 cache store，最後操作後保留 24 小時
+- 修改都在鎖內進行並遞增版本號，前端會忽略較舊的版本
+- 只有狀態改變時才廣播；內容過大時只送版本號，由前端自行取得
+- 以加密 cookie 辨識瀏覽器。主持人換裝置時，用「分享」裡的主持人金鑰接手
 
-```mermaid
-graph TB
-    subgraph "前端層"
-        A[Vue.js 3] --> B[Inertia.js]
-        B --> C[Tailwind CSS]
-        C --> D[Laravel Echo]
-    end
-    
-    subgraph "後端層"
-        E[Laravel 11] --> F[Inertia.js Server]
-        F --> G[Redis Storage]
-        G --> H[Laravel Horizon]
-    end
-    
-    subgraph "實時通訊"
-        I[Laravel Reverb] --> J[WebSocket]
-        J --> K[Broadcasting Events]
-    end
-    
-    A --> E
-    D --> I
-    H --> G
+```
+app/Poker/                          # 房間規則、儲存、統計、玩家身分
+app/Http/Controllers/               # 頁面與房間 API
+app/Events/RoomUpdated.php          # 唯一的廣播事件
+config/poker.php                    # 牌組與限制
+resources/js/lib/useRoom.js         # 前端狀態、連線與備援
+resources/js/Pages/PlanningPoker/   # 頁面
+resources/js/Components/Room/       # 房間元件
+scripts/subset-fonts.mjs            # 產生只含介面用字的字型
 ```
 
-</div>
-
-### **核心技術**
-
-**後端框架**
-- **Laravel 12.x** - 現代 PHP 框架，提供強大的後端支援
-- **Laravel Reverb** - 官方 WebSocket 伺服器解決方案
-- **Laravel Horizon** - Redis 佇列監控和管理
-
-**前端技術**  
-- **Vue.js 3.x** - 漸進式前端框架
-- **Inertia.js** - 現代全端開發橋接工具
-- **Tailwind CSS 3.x** - 實用優先的 CSS 框架
-
-**基礎設施**
-- **Redis 6.x** - 高效能快取與佇列系統
-- **WebSocket** - 實時雙向通訊協定
-
----
-
-## 功能展示
-
-### **主要頁面**
-
-#### **首頁**
-三種進入方式讓使用者彈性選擇
-- 加入房間 - 參與者快速進入
-- 創建房間 - 主持人建立新會議  
-- 重新主持 - 斷線後快速恢復
-
-#### **投票頁面**
-直觀的卡片選擇介面
-- 實時狀態更新 - 即時同步投票進度
-- 投票進度顯示 - 清楚掌握參與狀況
-- 取消重選功能 - 支援隨時修改決定
-
-#### **主持人面板**
-全面的房間控制中心
-- 參與者管理 - 監控所有成員狀態
-- 投票統計 - 完整的進度追蹤
-- 開牌控制 - 決定結果揭曉時機
-
-#### **結果展示**
-清晰的結果呈現介面
-- 個人投票顯示 - 透明的決策過程
-- 統計資訊 - 詳細的投票分析
-- 重置功能 - 快速開始下一輪
-
-### **實時功能**
-
-- **即時通知** - 參與者加入/離開通知
-- **動態更新** - 投票狀態即時同步
-- **人員管理** - 參與者列表實時更新
-- **狀態同步** - 開牌/重置狀態廣播
-
----
-
-## 開發相關
-
-### **主要指令**
+## 開發
 
 ```bash
-# 開發環境
-npm run dev          # 前端熱重載
-php artisan serve    # 啟動開發伺服器
-
-# 背景服務
-php artisan horizon         # 佇列處理器
-php artisan reverb:start    # WebSocket 伺服器
-
-# 維護指令
-php artisan queue:clear     # 清空佇列
-php artisan cache:clear     # 清除快取
-redis-cli flushall          # 清空 Redis
-```
-
-### **專案結構**
-
-```
-planning-poker/
-├── resources/js/Pages/PlanningPoker/  # Vue 頁面元件
-├── app/Http/Controllers/              # Laravel 控制器
-├── app/Events/                        # WebSocket 事件
-├── resources/js/Components/           # 共用元件
-└── routes/web.php                     # 路由定義
+php artisan test     # 後端測試
+npm run fonts        # 只重建字型子集（dev 和 build 會自動執行）
 ```
 
 ---

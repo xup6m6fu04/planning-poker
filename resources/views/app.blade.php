@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-Hant-TW">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
     <!-- SEO Meta Tags -->
@@ -40,10 +40,8 @@
     <link rel="icon" type="image/png" sizes="16x16" href="{{ url('/images/favicon-16x16.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ url('/images/apple-touch-icon.png') }}">
     
-    <!-- Font Preloading -->
-    <link rel="preload" href="{{ Vite::asset('resources/fonts/LXGWWenKaiTC-Regular.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="{{ Vite::asset('resources/fonts/LXGWWenKaiTC-Medium.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="{{ Vite::asset('resources/fonts/LXGWWenKaiMonoTC-Regular.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <!-- 只預先載入內文字型的子集 -->
+    <link rel="preload" href="{{ Vite::asset('resources/fonts/subset/LXGWWenKaiTC-Regular.woff2') }}" as="font" type="font/woff2" crossorigin>
 
     @vite('resources/js/app.js')
     @inertiaHead

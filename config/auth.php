@@ -40,6 +40,11 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // 免註冊玩家，僅用於 WebSocket 頻道授權
+        'poker' => [
+            'driver' => 'poker',
+        ],
     ],
 
     /*
